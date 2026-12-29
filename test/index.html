@@ -7,6 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#2338c4">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Meseum test">
 <link rel="icon" href="icoon-192.png"><link rel="apple-touch-icon" href="icoon-180.png"><link rel="manifest" href="app.webmanifest">
 <style>
 @font-face{font-family:Gloock;font-display:swap;src:url(letters/gloock.woff2) format("woff2")}
@@ -23,7 +24,7 @@ input:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:3
 </head>
 <body>
 <main><h1>Meseum</h1><p>Een testversie, enkel voor genodigden.</p>
-<form id="f" hidden><label for="c">Toegangscode</label><input id="c" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><button>Open</button></form>
+<form id="f" hidden><label for="c">Toegangscode of uitnodigingslink</label><input id="c" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><button>Open</button></form>
 <p id="m" role="status" style="margin-top:16px"></p></main>
 <script>
 (()=>{const F=document.getElementById('f'),C=document.getElementById('c'),M=document.getElementById('m'),LS='meseum-toegang',te=new TextEncoder();
@@ -38,7 +39,12 @@ async function sleutel(code){const d=await data(),b=await crypto.subtle.importKe
 async function probeer(code){const kn=F.querySelector('button');kn.disabled=true;M.textContent='Even geduld';
  try{const r=await sleutel(code);await open(r);try{localStorage.setItem(LS,b64(r))}catch{}}
  catch(e){kn.disabled=false;F.hidden=false;M.textContent=e.message==='net'||e.name==='TypeError'?'Geen verbinding. Probeer het opnieuw.':'Die code klopt niet. Kijk ze nog eens na.';C.select()}}
-F.addEventListener('submit',e=>{e.preventDefault();if(net(C.value))probeer(C.value);else C.focus()});
+// ook een geplakte uitnodigingslink mag: op het beginscherm kun je geen link openen
+F.addEventListener('submit',async e=>{e.preventDefault();const v=C.value.trim(),s=v.match(/#s=([\w-]{43})(?![\w-])/),u=v.match(/uit=([0-9a-f]{64})(?![0-9a-f])/);
+ if(u)history.replaceState(null,'','#uit='+u[1]);
+ if(s){const r=van(s[1].replace(/-/g,'+').replace(/_/g,'/')+'=');try{await data();try{localStorage.setItem(LS,b64(r))}catch{}return await open(r)}catch(x){try{localStorage.removeItem(LS)}catch{}M.textContent=x.message==='net'||x.name==='TypeError'?'Geen verbinding. Probeer het opnieuw.':'Deze link werkt niet meer. Vraag een nieuwe.';return}}
+ if(u){C.value='';M.textContent='Je uitnodiging is genoteerd. Vul nu nog je toegangscode in.';return C.focus()}
+ if(net(v))probeer(v);else C.focus()});
 (async()=>{if(!window.crypto?.subtle){M.textContent='Deze pagina heeft een beveiligde verbinding nodig. Open ze met https vooraan.';return}
  if(!('DecompressionStream'in window)){M.textContent='Je browser is te oud voor Meseum. Werk je toestel bij, of probeer een andere browser.';return}
  const q=location.hash.match(/^#s=([\w-]{43})(?:&(uit=[0-9a-f]{64}))?$/);if(q){history.replaceState(null,'',location.pathname+(q[2]?'#'+q[2]:''));const r=van(q[1].replace(/-/g,'+').replace(/_/g,'/')+'=');try{await data();try{localStorage.setItem(LS,b64(r))}catch{}return await open(r)}catch(e){if(e.message==='net'||e.name==='TypeError'){M.textContent='Geen verbinding. Laad de pagina opnieuw.';return}try{localStorage.removeItem(LS)}catch{}M.textContent='Deze link werkt niet meer. Vraag een nieuwe, of vul de toegangscode in.';F.hidden=false;return}}
