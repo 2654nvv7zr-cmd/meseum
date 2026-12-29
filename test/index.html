@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Meseum</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#2338c4">
+<link rel="icon" href="icoon-192.png"><link rel="apple-touch-icon" href="icoon-180.png"><link rel="manifest" href="app.webmanifest">
+<style>
+@font-face{font-family:Gloock;font-display:swap;src:url(letters/gloock.woff2) format("woff2")}
+@font-face{font-family:"Instrument Sans";font-weight:400 700;font-display:swap;src:url(letters/instrument.woff2) format("woff2")}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:#2338c4;color:#fff;font:400 18px/1.5 "Instrument Sans",system-ui,sans-serif;display:grid;place-items:center;padding:28px 24px calc(28px + env(safe-area-inset-bottom));-webkit-text-size-adjust:100%}
+main{width:100%;max-width:380px}h1{font:400 64px/1 Gloock,Georgia,serif;margin:0 0 14px}p{margin:0}
+form{margin-top:32px;display:grid;gap:12px}label{font-weight:600}
+input{width:100%;font:inherit;padding:15px 16px;border:0;border-radius:12px;background:#fff;color:#14110e}
+button{font:inherit;font-weight:600;border:0;border-radius:99px;padding:15px 26px;background:#e2ad46;color:#2b1608;justify-self:start;cursor:pointer}
+input:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:3px}button:disabled{opacity:.7}
+#m{min-height:1.5em}
+</style>
+</head>
+<body>
+<main><h1>Meseum</h1><p>Een testversie, enkel voor genodigden.</p>
+<form id="f" hidden><label for="c">Toegangscode</label><input id="c" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><button>Open</button></form>
+<p id="m" role="status" style="margin-top:16px"></p></main>
+<script>
+(()=>{const F=document.getElementById('f'),C=document.getElementById('c'),M=document.getElementById('m'),LS='meseum-toegang',te=new TextEncoder();
+const net=s=>s.toLowerCase().normalize('NFD').replace(/[^a-z]+/g,' ').trim();
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))),van=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+let D;const data=()=>D||(D=fetch('app.bin',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('net');return r.arrayBuffer()}).then(b=>new Uint8Array(b)).catch(e=>{D=null;throw e}));
+async function open(ruw){const d=await data(),k=await crypto.subtle.importKey('raw',ruw,'AES-GCM',false,['decrypt']);
+ const z=await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(16,28)},k,d.slice(28));
+ const h=await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+ document.open();document.write(h);document.close()}
+async function sleutel(code){const d=await data(),b=await crypto.subtle.importKey('raw',te.encode(net(code)),'PBKDF2',false,['deriveBits']);return crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:d.slice(0,16),iterations:600000},b,256)}
+async function probeer(code){const kn=F.querySelector('button');kn.disabled=true;M.textContent='Even geduld';
+ try{const r=await sleutel(code);await open(r);try{localStorage.setItem(LS,b64(r))}catch{}}
+ catch(e){kn.disabled=false;F.hidden=false;M.textContent=e.message==='net'||e.name==='TypeError'?'Geen verbinding. Probeer het opnieuw.':'Die code klopt niet. Kijk ze nog eens na.';C.select()}}
+F.addEventListener('submit',e=>{e.preventDefault();if(net(C.value))probeer(C.value);else C.focus()});
+(async()=>{if(!window.crypto?.subtle){M.textContent='Deze pagina heeft een beveiligde verbinding nodig. Open ze met https vooraan.';return}
+ if(!('DecompressionStream'in window)){M.textContent='Je browser is te oud voor Meseum. Werk je toestel bij, of probeer een andere browser.';return}
+ const q=location.hash.match(/^#s=([\w-]{43})(?:&(uit=[0-9a-f]{64}))?$/);if(q){history.replaceState(null,'',location.pathname+(q[2]?'#'+q[2]:''));const r=van(q[1].replace(/-/g,'+').replace(/_/g,'/')+'=');try{await data();try{localStorage.setItem(LS,b64(r))}catch{}return await open(r)}catch(e){if(e.message==='net'||e.name==='TypeError'){M.textContent='Geen verbinding. Laad de pagina opnieuw.';return}try{localStorage.removeItem(LS)}catch{}M.textContent='Deze link werkt niet meer. Vraag een nieuwe, of vul de toegangscode in.';F.hidden=false;return}}
+ const m=location.hash.match(/^#code=(.+)$/);if(m){history.replaceState(null,'',location.pathname);let c=m[1];try{c=decodeURIComponent(c)}catch{}C.value=c;F.hidden=false;return probeer(c)}
+ let s;try{s=localStorage.getItem(LS)}catch{}if(s)try{return await open(van(s))}catch(e){if(e.message==='net'||e.name==='TypeError'){M.textContent='Geen verbinding. Laad de pagina opnieuw.';return}try{localStorage.removeItem(LS)}catch{}}
+ F.hidden=false;C.focus()})()})();
+</script>
+</body>
+</html>
