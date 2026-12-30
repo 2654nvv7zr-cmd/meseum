@@ -24,7 +24,7 @@ input:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:3
 </head>
 <body>
 <main><h1>Meseum</h1><p>Een testversie, enkel voor genodigden.</p>
-<form id="f" hidden><label for="c">Toegangscode of uitnodigingslink</label><input id="c" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><button>Open</button></form>
+<form id="f" hidden><label for="c">Inlogcode, toegangscode of uitnodigingslink</label><input id="c" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><button>Open</button></form>
 <p id="m" role="status" style="margin-top:16px"></p></main>
 <script>
 (()=>{const F=document.getElementById('f'),C=document.getElementById('c'),M=document.getElementById('m'),LS='meseum-toegang',te=new TextEncoder();
@@ -39,8 +39,12 @@ async function sleutel(code){const d=await data(),b=await crypto.subtle.importKe
 async function probeer(code){const kn=F.querySelector('button');kn.disabled=true;M.textContent='Even geduld';
  try{const r=await sleutel(code);await open(r);try{localStorage.setItem(LS,b64(r))}catch{}}
  catch(e){kn.disabled=false;F.hidden=false;M.textContent=e.message==='net'||e.name==='TypeError'?'Geen verbinding. Probeer het opnieuw.':'Die code klopt niet. Kijk ze nog eens na.';C.select()}}
+// wie een vaste inlogcode heeft, hoeft de toegangscode niet te kennen: de server geeft beide sleutels
+async function inlog(c){const kn=F.querySelector('button');kn.disabled=true;M.textContent='Even geduld';try{const r=await fetch('https://kxowfbjblctvwusafsww.supabase.co/functions/v1/binnen',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({inlog:c})}),d=await r.json();
+  if(!d.sleutel||!d.poort){kn.disabled=false;M.textContent=d.fout==='code'?'Die code klopt niet. Kijk hem nog eens na.':'Dat lukt nu niet. Probeer het straks opnieuw.';return C.select()}
+  await data();sessionStorage.setItem('meseum-binnen',d.sleutel);const r2=van(d.poort.replace(/-/g,'+').replace(/_/g,'/')+'=');try{localStorage.setItem(LS,b64(r2))}catch{}await open(r2)}catch(e){kn.disabled=false;M.textContent='Geen verbinding. Probeer het opnieuw.'}}
 // ook een geplakte uitnodigingslink mag: op het beginscherm kun je geen link openen
-F.addEventListener('submit',async e=>{e.preventDefault();const v=C.value.trim(),s=v.match(/#s=([\w-]{43})(?![\w-])/),u=v.match(/uit=([0-9a-f]{64})(?![0-9a-f])/);
+F.addEventListener('submit',async e=>{e.preventDefault();const v=C.value.trim(),ic=!/uit=|#s=/.test(v)&&v.match(/(?:^|[^0-9A-Za-z])([2-9A-HJ-NP-Z]{4}(?:[- ]?[2-9A-HJ-NP-Z]{4}){3})(?![0-9A-Za-z])/i);if(ic)return inlog(ic[1]);const s=v.match(/#s=([\w-]{43})(?![\w-])/),u=v.match(/uit=([0-9a-f]{64})(?![0-9a-f])/);
  if(u)history.replaceState(null,'','#uit='+u[1]);
  if(s){const r=van(s[1].replace(/-/g,'+').replace(/_/g,'/')+'=');try{await data();try{localStorage.setItem(LS,b64(r))}catch{}return await open(r)}catch(x){try{localStorage.removeItem(LS)}catch{}M.textContent=x.message==='net'||x.name==='TypeError'?'Geen verbinding. Probeer het opnieuw.':'Deze link werkt niet meer. Vraag een nieuwe.';return}}
  if(u){C.value='';M.textContent='Je uitnodiging is genoteerd. Vul nu nog je toegangscode in.';return C.focus()}
