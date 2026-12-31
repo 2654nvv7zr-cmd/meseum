@@ -6,26 +6,32 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#2338c4">
+<meta name="theme-color" content="#14110e">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Meseum test">
 <link rel="icon" href="icoon-192.png"><link rel="apple-touch-icon" href="icoon-180.png"><link rel="manifest" href="app.webmanifest">
 <style>
 @font-face{font-family:Gloock;font-display:swap;src:url(letters/gloock.woff2) format("woff2")}
 @font-face{font-family:"Instrument Sans";font-weight:400 700;font-display:swap;src:url(letters/instrument.woff2) format("woff2")}
-*{box-sizing:border-box}html,body{height:100%}
-body{margin:0;background:#2338c4;color:#fff;font:400 18px/1.5 "Instrument Sans",system-ui,sans-serif;display:grid;place-items:center;padding:28px 24px calc(28px + env(safe-area-inset-bottom));-webkit-text-size-adjust:100%}
-main{width:100%;max-width:380px}h1{font:400 64px/1 Gloock,Georgia,serif;margin:0 0 14px}p{margin:0}
-form{margin-top:32px;display:grid;gap:12px}label{font-weight:600}
-input{width:100%;font:inherit;padding:15px 16px;border:0;border-radius:12px;background:#fff;color:#14110e}
-button{font:inherit;font-weight:600;border:0;border-radius:99px;padding:15px 26px;background:#e2ad46;color:#2b1608;justify-self:start;cursor:pointer}
+*{box-sizing:border-box}html{background:#14110e}
+body{margin:0;min-height:100vh;min-height:100svh;background:#14110e;color:#fff;font:400 18px/1.45 "Instrument Sans",system-ui,sans-serif;display:flex;flex-direction:column;overflow-x:hidden;-webkit-text-size-adjust:100%}
+#w{display:flex;gap:12px;justify-content:center;align-items:flex-start;padding-top:calc(22px + env(safe-area-inset-top));overflow:hidden;flex:none}
+#w img{flex:none;display:block;width:clamp(88px,15svh,190px);height:auto}#w img:nth-child(even){margin-top:34px}
+main{width:100%;max-width:520px;margin:auto auto 0;padding:26px 22px calc(26px + env(safe-area-inset-bottom))}h1{font:400 clamp(52px,15vw,84px)/1 Gloock,Georgia,serif;margin:0}p{margin:0}
+.g{color:#e0ac45;font-weight:600;margin-top:6px}.z{font-size:19px;color:#f5efe6;margin-top:14px}
+form{margin-top:22px;display:grid;gap:12px}form[hidden]{display:none}label{font-weight:600;font-size:16px}
+input{width:100%;font:inherit;min-height:54px;padding:12px 18px;border:0;border-radius:14px;background:#fff;color:#14110e}
+button{font:inherit;font-weight:600;min-height:54px;border:0;border-radius:99px;padding:0 26px;background:#e0ac45;color:#3a2503;cursor:pointer}
 input:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:3px}button:disabled{opacity:.7}
-#m{min-height:1.5em}
+#m{min-height:1.5em;margin-top:14px}
+@media(min-height:780px){#w img{width:clamp(118px,25svh,236px)}}@media(max-height:620px){#w img{width:84px}main{padding-top:16px}.z{margin-top:8px;font-size:17px}form{margin-top:14px}}
+@media(prefers-reduced-motion:no-preference){#w img{animation:o .7s both cubic-bezier(.2,.7,.2,1)}#w img:nth-child(even){animation-delay:.09s}@keyframes o{from{opacity:0;transform:translateY(14px)}}}
 </style>
 </head>
 <body>
-<main><h1>Meseum</h1><p>Een testversie, enkel voor genodigden.</p>
+<div id="w" aria-hidden="true"><img src="affiches/1.webp" width="400" height="556" alt=""><img src="affiches/2.webp" width="400" height="556" alt=""><img src="affiches/3.webp" width="400" height="596" alt=""><img src="affiches/4.webp" width="400" height="546" alt=""><img src="affiches/5.webp" width="400" height="604" alt=""></div>
+<main><h1>Meseum</h1><p class="g">The Strava for culture</p><p class="z">Dit is een testversie, enkel voor genodigden.</p>
 <form id="f" hidden><label for="c">Inlogcode, toegangscode of uitnodigingslink</label><input id="c" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><button>Open</button></form>
-<p id="m" role="status" style="margin-top:16px"></p></main>
+<p id="m" role="status"></p></main>
 <script>
 (()=>{const F=document.getElementById('f'),C=document.getElementById('c'),M=document.getElementById('m'),LS='meseum-toegang',te=new TextEncoder();
 const net=s=>s.toLowerCase().normalize('NFD').replace(/[^a-z]+/g,' ').trim();
